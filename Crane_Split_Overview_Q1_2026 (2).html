@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crane Split Overview - Q1/2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0B0F1A;
+    --surface: #131829;
+    --surface2: #1A2035;
+    --border: #252D44;
+    --text: #E8ECF4;
+    --text-dim: #8892A8;
+    --text-muted: #5A6580;
+    --accent: #3B82F6;
+    --accent-glow: rgba(59,130,246,0.15);
+    --orange: #F59E0B;
+    --orange-glow: rgba(245,158,11,0.12);
+    --red: #EF4444;
+    --red-glow: rgba(239,68,68,0.1);
+    --green: #10B981;
+    --green-glow: rgba(16,185,129,0.1);
+    --cyan: #06B6D4;
+    --purple: #8B5CF6;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 28px 32px 24px;
+  }
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 22px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-left h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    color: var(--text);
+  }
+  .header-left h1 span { color: var(--accent); }
+  .header-left .subtitle {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    max-width: 620px;
+    line-height: 1.5;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--surface);
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .header-right .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+  }
+  /* KPI STRIP */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    opacity: 0.5;
+  }
+  .kpi-card.warn::before { background: var(--orange); }
+  .kpi-card.alert::before { background: var(--red); }
+  .kpi-card.ok::before { background: var(--green); }
+  .kpi-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 6px;
+  }
+  .kpi-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .kpi-value .unit {
+    font-size: 12px;
+    color: var(--text-dim);
+    font-weight: 400;
+    margin-left: 2px;
+  }
+  .kpi-sub {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 3px;
+  }
+  /* GRID */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto auto;
+    gap: 14px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+  .card-insight {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    line-height: 1.45;
+    margin-bottom: 10px;
+    padding-left: 8px;
+    border-left: 2px solid var(--accent);
+  }
+  .card-insight.warn { border-left-color: var(--orange); }
+  .card-insight.alert { border-left-color: var(--red); }
+  .chart-container {
+    position: relative;
+    width: 100%;
+  }
+  .chart-container canvas {
+    width: 100% !important;
+  }
+  /* SPAN CLASSES */
+  .span-2 { grid-column: span 2; }
+  .span-3 { grid-column: span 3; }
+
+  /* SIMULTANEITY TABLE */
+  .simul-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    margin-top: 6px;
+  }
+  .simul-table th {
+    text-align: left;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .simul-table td {
+    padding: 8px 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    border-bottom: 1px solid rgba(37,45,68,0.5);
+  }
+  .simul-table tr:last-child td { border-bottom: none; }
+  .simul-table .label-col {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 11px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+  }
+  .badge-green { background: var(--green-glow); color: var(--green); }
+  .badge-orange { background: var(--orange-glow); color: var(--orange); }
+  .badge-red { background: var(--red-glow); color: var(--red); }
+  .badge-blue { background: var(--accent-glow); color: var(--accent); }
+
+  /* BOTTOM INSIGHTS BAR */
+  .bottom-bar {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+  }
+  .insight-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 10.5px;
+    color: var(--text-dim);
+    line-height: 1.55;
+  }
+  .insight-box strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .insight-box .insight-icon {
+    font-size: 13px;
+    margin-right: 4px;
+  }
+
+  @media print {
+    body { background: #fff; color: #1a1a1a; }
+    .kpi-card, .card { border-color: #ddd; background: #f9f9f9; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <h1>Crane Split Overview — <span>Q1/2026</span></h1>
+      <div class="subtitle">Actual crane deployment patterns, workload balance, and simultaneity impact on berth productivity &nbsp;|&nbsp; HTIT Operations</div>
+    </div>
+    <div class="header-right">
+      <div class="dot"></div>
+      44 vessel calls &nbsp;·&nbsp; Jan–Mar 2026
+    </div>
+  </div>
+
+  <!-- KPI STRIP -->
+  <div class="kpi-strip">
+    <div class="kpi-card">
+      <div class="kpi-label">Vessel Calls</div>
+      <div class="kpi-value">44</div>
+      <div class="kpi-sub">Q1 2026 total</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg CI</div>
+      <div class="kpi-value">4.7</div>
+      <div class="kpi-sub">Theoretical cranes (LOA÷60)</div>
+    </div>
+    <div class="kpi-card ok">
+      <div class="kpi-label">Avg Cranes</div>
+      <div class="kpi-value">3.9</div>
+      <div class="kpi-sub">Utilization: 86%</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">Avg Net BMPH</div>
+      <div class="kpi-value">93.4</div>
+      <div class="kpi-sub">Target: 100</div>
+    </div>
+    <div class="kpi-card alert">
+      <div class="kpi-label">Simultaneous Ops</div>
+      <div class="kpi-value">45.5<span class="unit">%</span></div>
+      <div class="kpi-sub">20 of 44 calls</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">Avg Simul Hours</div>
+      <div class="kpi-value">11.6<span class="unit">h</span></div>
+      <div class="kpi-sub">When overlapping</div>
+    </div>
+    <div class="kpi-card alert">
+      <div class="kpi-label">Avg Imbalance</div>
+      <div class="kpi-value">44.8<span class="unit">%</span></div>
+      <div class="kpi-sub">CV of crane moves</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="grid">
+    <!-- 1. SCATTER: CI vs Actual Cranes -->
+    <div class="card">
+      <div class="card-title">① CI vs Actual Crane Assigned</div>
+      <div class="card-insight">17 of 44 vessels received fewer cranes than their theoretical CI (LOA÷60). Avg crane utilization is 86%. MSC ALTAIR and MSC ANCHORAGE show the largest gaps (CI 6.1/5.0 vs 3/2 actual). The diagonal line represents 100% CI utilization.</div>
+      <div class="chart-container"><canvas id="scatterChart" height="195"></canvas></div>
+    </div>
+
+    <!-- 2. CRANE DISTRIBUTION -->
+    <div class="card">
+      <div class="card-title">② Crane Split Distribution</div>
+      <div class="card-insight">4-crane split dominates at 61% of all calls, with avg Net BMPH 95.3. 5–6 crane deployment is rare (14%), reserved for the largest vessels but achieving 106–139 Net BMPH. The terminal's practical operating mode is overwhelmingly a 4-crane configuration.</div>
+      <div class="chart-container"><canvas id="distChart" height="195"></canvas></div>
+    </div>
+
+    <!-- 3. SIMULTANEITY COMPARISON -->
+    <div class="card">
+      <div class="card-title">③ Simultaneity Impact</div>
+      <div class="card-insight warn">When two vessels work simultaneously, crane imbalance rises by +18% (41→49 CV%). Net BMPH remains nearly identical (93.3 vs 93.6), suggesting crane count is maintained but workload distribution suffers — reducing operational predictability.</div>
+      <table class="simul-table">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Single Vessel</th>
+            <th>Simultaneous</th>
+            <th>Delta</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="label-col">Avg Cranes</td>
+            <td>3.88</td>
+            <td>4.00</td>
+            <td><span class="badge badge-blue">+0.12</span></td>
+          </tr>
+          <tr>
+            <td class="label-col">Avg Net BMPH</td>
+            <td>93.3</td>
+            <td>93.6</td>
+            <td><span class="badge badge-green">+0.3</span></td>
+          </tr>
+          <tr>
+            <td class="label-col">Avg Imbalance</td>
+            <td>41.4%</td>
+            <td>48.9%</td>
+            <td><span class="badge badge-orange">+7.5</span></td>
+          </tr>
+          <tr>
+            <td class="label-col">Avg Simul Hours</td>
+            <td>0.0h</td>
+            <td>11.6h</td>
+            <td><span class="badge badge-red">+11.6h</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 4. IMBALANCE CHART -->
+    <div class="card span-2">
+      <div class="card-title">④ Crane Workload Imbalance by Vessel</div>
+      <div class="card-insight alert">Top-10 imbalanced vessels average CV 79%. MSC ALTAIR at 113% shows extreme disparity — one crane handled 2.8× the moves of the least-loaded crane. Vessels with imbalance &gt;70% average Net BMPH 93.3, but are far more variable and unpredictable in performance.</div>
+      <div class="chart-container"><canvas id="imbalanceChart" height="160"></canvas></div>
+    </div>
+
+    <!-- 5. 3-WAY CORRELATION: Net BMPH × Imbalance × Cranes -->
+    <div class="card">
+      <div class="card-title">⑤ Net BMPH × Imbalance × Cranes</div>
+      <div class="card-insight">Bubble size = crane count. At 4 cranes, low imbalance (&lt;40%) delivers Net BMPH 102 vs 90 for high imbalance — a 12-point gap from workload balance alone. More cranes shift the curve upward, but balance remains the differentiator within each tier.</div>
+      <div class="chart-container"><canvas id="bmphChart" height="195"></canvas></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM INSIGHT BAR -->
+  <div class="bottom-bar">
+    <div class="insight-box">
+      <span class="insight-icon">📊</span>
+      <strong>CI Utilization Gap:</strong> Avg crane utilization is 86% of theoretical CI. 17 of 44 vessels received fewer cranes than their CI allows. Within the dominant 4-crane split, workload balance is the key differentiator — low imbalance (&lt;40%) delivers Net BMPH 102 vs 90 for high imbalance.
+    </div>
+    <div class="insight-box">
+      <span class="insight-icon">⚓</span>
+      <strong>Simultaneity Effect:</strong> Nearly half of Q1 calls involved overlapping vessel operations. Net BMPH is comparable (93.3 vs 93.6), but imbalance rises +18%. The risk is not lower average performance but higher variability and unpredictability.
+    </div>
+    <div class="insight-box">
+      <span class="insight-icon">🎯</span>
+      <strong>Net BMPH 100 Target:</strong> Q1 average Net BMPH is 93.4 — closer to target than gross BMPH suggests. 14 of 44 calls achieved ≥ 100. Performance should be evaluated using Net BMPH alongside LOA mix, crane balance, and simultaneity context.
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = {
+  accent: '#3B82F6',
+  accentLight: 'rgba(59,130,246,0.6)',
+  orange: '#F59E0B',
+  orangeLight: 'rgba(245,158,11,0.6)',
+  red: '#EF4444',
+  green: '#10B981',
+  cyan: '#06B6D4',
+  purple: '#8B5CF6',
+  gridLine: 'rgba(88,102,140,0.15)',
+  tickColor: '#5A6580',
+};
+
+const defaultScales = {
+  x: { grid: { color: COLORS.gridLine }, ticks: { color: COLORS.tickColor, font: { family: 'JetBrains Mono', size: 10 } } },
+  y: { grid: { color: COLORS.gridLine }, ticks: { color: COLORS.tickColor, font: { family: 'JetBrains Mono', size: 10 } } }
+};
+
+Chart.defaults.font.family = 'DM Sans';
+Chart.defaults.color = '#8892A8';
+
+// DATA
+const vessels = [
+  {name:"MSC GAIA",loa:366,ci:6.10,cranes:6,imb:62.4,bmph:131.0,simul:"No"},
+  {name:"MSC NEW HAVEN",loa:334,ci:5.57,cranes:6,imb:48.7,bmph:167.9,simul:"Yes"},
+  {name:"MSC JUBILEE IX",loa:333.6,ci:5.56,cranes:4,imb:71.4,bmph:89.6,simul:"Yes"},
+  {name:"MSC INDEPENDENT III",loa:208.9,ci:3.48,cranes:4,imb:20.3,bmph:109.0,simul:"No"},
+  {name:"MSC RANIA VIII",loa:332,ci:5.53,cranes:5,imb:70.9,bmph:100.3,simul:"Yes"},
+  {name:"PUSAN C",loa:336.7,ci:5.61,cranes:3,imb:29.9,bmph:77.8,simul:"Yes"},
+  {name:"MSC MAKALU III",loa:210.9,ci:3.52,cranes:4,imb:50.2,bmph:89.7,simul:"No"},
+  {name:"MSC RACHELE",loa:334,ci:5.57,cranes:3,imb:23.5,bmph:62.4,simul:"No"},
+  {name:"MSC TIGER III",loa:207.5,ci:3.46,cranes:3,imb:32.5,bmph:75.6,simul:"No"},
+  {name:"MSC ELBA",loa:231,ci:3.85,cranes:4,imb:68.1,bmph:99.7,simul:"Yes"},
+  {name:"MSC MANU",loa:260.1,ci:4.34,cranes:3,imb:48.7,bmph:68.4,simul:"Yes"},
+  {name:"MSC TRIESTE",loa:365.8,ci:6.10,cranes:6,imb:81.4,bmph:116.9,simul:"Yes"},
+  {name:"MSC ANCHORAGE",loa:299.2,ci:4.99,cranes:2,imb:30.4,bmph:55.0,simul:"Yes"},
+  {name:"XIN BIN ZHOU",loa:210.9,ci:3.51,cranes:4,imb:39,bmph:88.6,simul:"Yes"},
+  {name:"C HAMBURG",loa:334.1,ci:5.57,cranes:5,imb:94.9,bmph:99.2,simul:"Yes"},
+  {name:"MSC LISBON IX",loa:336.7,ci:5.61,cranes:4,imb:58,bmph:86.2,simul:"No"},
+  {name:"MSC TIGER III",loa:207.5,ci:3.46,cranes:4,imb:59.4,bmph:86.7,simul:"No"},
+  {name:"CONTI MAKALU",loa:334.1,ci:5.57,cranes:4,imb:25,bmph:110.1,simul:"No"},
+  {name:"MSC MUNDRA VIII",loa:332.4,ci:5.54,cranes:5,imb:36.7,bmph:118.8,simul:"Yes"},
+  {name:"MSC MAKALU III",loa:210.9,ci:3.52,cranes:4,imb:12.4,bmph:106.3,simul:"Yes"},
+  {name:"MSC MARIA SAVERIA",loa:365.9,ci:6.10,cranes:4,imb:22.5,bmph:93.4,simul:"No"},
+  {name:"MSC ARCHIMIDIS",loa:317.8,ci:5.30,cranes:4,imb:37.1,bmph:99.7,simul:"No"},
+  {name:"MSC BRIDGEPORT",loa:323,ci:5.38,cranes:4,imb:88.6,bmph:84.0,simul:"Yes"},
+  {name:"MSC VAIGA III",loa:222.2,ci:3.70,cranes:4,imb:53.7,bmph:96.9,simul:"Yes"},
+  {name:"MSC MANU",loa:260.1,ci:4.34,cranes:4,imb:20.5,bmph:109.2,simul:"No"},
+  {name:"MSC NEW JERSEY",loa:212.5,ci:3.54,cranes:3,imb:3.7,bmph:94.8,simul:"No"},
+  {name:"XIN BIN ZHOU",loa:210.9,ci:3.51,cranes:4,imb:65.5,bmph:86.2,simul:"No"},
+  {name:"MSC ALTAIR",loa:366.5,ci:6.11,cranes:3,imb:112.9,bmph:52.5,simul:"No"},
+  {name:"MSC ALTAIR",loa:366.5,ci:6.11,cranes:4,imb:89.9,bmph:81.8,simul:"No"},
+  {name:"MSC TIGER III",loa:207.5,ci:3.46,cranes:3,imb:5.1,bmph:83.7,simul:"Yes"},
+  {name:"MSC ELBA",loa:231,ci:3.85,cranes:3,imb:19.2,bmph:89.4,simul:"Yes"},
+  {name:"GSL NINGBO",loa:323,ci:5.38,cranes:4,imb:54.5,bmph:92.9,simul:"No"},
+  {name:"MSC MAPUTO",loa:272,ci:4.53,cranes:4,imb:54,bmph:85.0,simul:"No"},
+  {name:"MSC MAKALU III",loa:210.9,ci:3.52,cranes:4,imb:58.1,bmph:96.9,simul:"No"},
+  {name:"MSC EMANUELA",loa:366.1,ci:6.10,cranes:3,imb:11.9,bmph:78.0,simul:"No"},
+  {name:"MSC CHIARA",loa:347,ci:5.78,cranes:4,imb:33.8,bmph:100.8,simul:"No"},
+  {name:"MSC AMEERA III",loa:231,ci:3.85,cranes:4,imb:40.4,bmph:105.3,simul:"No"},
+  {name:"MSC SENEGAL",loa:260,ci:4.33,cranes:4,imb:14.9,bmph:104.2,simul:"No"},
+  {name:"MSC COLETTE III",loa:210.9,ci:3.52,cranes:4,imb:24.1,bmph:106.2,simul:"No"},
+  {name:"BREMEN",loa:334.1,ci:5.57,cranes:4,imb:19.2,bmph:101.8,simul:"No"},
+  {name:"MSC AGAMEMNON VIII",loa:317.9,ci:5.30,cranes:4,imb:67.9,bmph:84.8,simul:"Yes"},
+  {name:"MSC SPARKLE III",loa:199.9,ci:3.33,cranes:3,imb:15.1,bmph:65.5,simul:"Yes"},
+  {name:"XIN BIN ZHOU",loa:210.9,ci:3.51,cranes:4,imb:38.2,bmph:97.9,simul:"Yes"},
+  {name:"MSC DAKAR X",loa:299.9,ci:5.00,cranes:4,imb:57.9,bmph:80.8,simul:"Yes"},
+];
+
+// ========== CHART 1: SCATTER CI vs Actual Cranes ==========
+const ciScatterNo = vessels.filter(v => v.simul === 'No').map(v => ({x: v.ci, y: v.cranes, name: v.name}));
+const ciScatterYes = vessels.filter(v => v.simul === 'Yes').map(v => ({x: v.ci, y: v.cranes, name: v.name}));
+
+// Diagonal reference line (CI = Actual, i.e. 100% utilization)
+const refLineData = [{x:2, y:2},{x:3, y:3},{x:4, y:4},{x:5, y:5},{x:6, y:6},{x:7, y:7}];
+
+new Chart(document.getElementById('scatterChart'), {
+  type: 'scatter',
+  data: {
+    datasets: [
+      {
+        label: '100% CI Line',
+        data: refLineData,
+        type: 'line',
+        borderColor: 'rgba(255,255,255,0.18)',
+        borderDash: [6, 4],
+        borderWidth: 1.5,
+        pointRadius: 0,
+        fill: false,
+        order: 2,
+      },
+      {
+        label: 'Single Vessel',
+        data: ciScatterNo,
+        backgroundColor: COLORS.accent,
+        borderColor: COLORS.accent,
+        pointRadius: 5.5,
+        pointHoverRadius: 7,
+        order: 1,
+      },
+      {
+        label: 'Simultaneous',
+        data: ciScatterYes,
+        backgroundColor: COLORS.orange,
+        borderColor: COLORS.orange,
+        pointRadius: 5.5,
+        pointHoverRadius: 7,
+        pointStyle: 'triangle',
+        order: 1,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', align: 'end', labels: { boxWidth: 8, usePointStyle: true, pointStyle: 'circle', font: { size: 10 }, filter: item => item.text !== '100% CI Line' } },
+      tooltip: {
+        callbacks: {
+          label: ctx => {
+            if (ctx.dataset.label === '100% CI Line') return null;
+            const d = ctx.raw;
+            const gap = (d.x - d.y).toFixed(1);
+            return `${d.name || ''} | CI: ${d.x} → Actual: ${d.y} | Gap: ${gap}`;
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        ...defaultScales.x,
+        title: { display: true, text: 'CI — Theoretical Cranes (LOA ÷ 60)', color: COLORS.tickColor, font: { size: 10, weight: '600' } },
+        min: 2.5, max: 7,
+      },
+      y: {
+        ...defaultScales.y,
+        title: { display: true, text: 'Actual Cranes Assigned', color: COLORS.tickColor, font: { size: 10, weight: '600' } },
+        min: 1, max: 7, ticks: { ...defaultScales.y.ticks, stepSize: 1 }
+      }
+    }
+  }
+});
+
+// ========== CHART 2: CRANE DISTRIBUTION ==========
+const craneDist = {2:1, 3:10, 4:27, 5:3, 6:3};
+const craneLabels = Object.keys(craneDist);
+const craneValues = Object.values(craneDist);
+const craneColors = ['#5A6580', COLORS.cyan, COLORS.accent, COLORS.purple, COLORS.orange];
+const craneBmph = [55.0, 74.8, 95.3, 106.1, 138.6];
+
+new Chart(document.getElementById('distChart'), {
+  type: 'bar',
+  data: {
+    labels: craneLabels.map(c => c + ' cranes'),
+    datasets: [
+      {
+        label: 'Vessel Calls',
+        data: craneValues,
+        backgroundColor: craneColors,
+        borderRadius: 6,
+        borderSkipped: false,
+        barPercentage: 0.7,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          afterLabel: (ctx) => `Avg Net BMPH: ${craneBmph[ctx.dataIndex]}`
+        }
+      }
+    },
+    scales: {
+      x: {
+        ...defaultScales.x,
+        title: { display: true, text: 'Vessel Calls', color: COLORS.tickColor, font: { size: 10, weight: '600' } },
+      },
+      y: { ...defaultScales.y, grid: { display: false } }
+    },
+    // Data labels plugin (inline)
+    animation: {
+      onComplete: function() {
+        const chart = this;
+        const ctx = chart.ctx;
+        ctx.font = '600 11px JetBrains Mono';
+        ctx.fillStyle = '#E8ECF4';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        chart.data.datasets[0].data.forEach((val, i) => {
+          const meta = chart.getDatasetMeta(0).data[i];
+          const pct = Math.round(val / 44 * 100);
+          ctx.fillText(`${val}  (${pct}%)`, meta.x + 6, meta.y);
+        });
+      }
+    }
+  }
+});
+
+// ========== CHART 4: IMBALANCE HORIZONTAL BAR ==========
+const sortedByImb = [...vessels].sort((a,b) => b.imb - a.imb);
+const top15 = sortedByImb.slice(0, 15);
+const imbLabels = top15.map(v => v.name.length > 18 ? v.name.substring(0,16)+'…' : v.name);
+const imbValues = top15.map(v => v.imb);
+const imbColors = top15.map(v => v.imb > 70 ? COLORS.red : v.imb > 45 ? COLORS.orange : COLORS.green);
+
+new Chart(document.getElementById('imbalanceChart'), {
+  type: 'bar',
+  data: {
+    labels: imbLabels,
+    datasets: [{
+      data: imbValues,
+      backgroundColor: imbColors,
+      borderRadius: 4,
+      borderSkipped: false,
+      barPercentage: 0.65,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          afterLabel: (ctx) => {
+            const v = top15[ctx.dataIndex];
+            return `Cranes: ${v.cranes} | Net BMPH: ${v.bmph} | ${v.simul === 'Yes' ? 'Simultaneous' : 'Single'}`;
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        ...defaultScales.x,
+        title: { display: true, text: 'Imbalance Index (CV %)', color: COLORS.tickColor, font: { size: 10, weight: '600' } },
+        max: 130,
+      },
+      y: {
+        ...defaultScales.y,
+        grid: { display: false },
+        ticks: { ...defaultScales.y.ticks, font: { family: 'DM Sans', size: 9 } }
+      }
+    },
+    animation: {
+      onComplete: function() {
+        const chart = this;
+        const ctx = chart.ctx;
+        ctx.font = '500 9.5px JetBrains Mono';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        top15.forEach((v, i) => {
+          const meta = chart.getDatasetMeta(0).data[i];
+          ctx.fillStyle = v.imb > 70 ? COLORS.red : '#8892A8';
+          ctx.fillText(`${v.imb}%`, meta.x + 5, meta.y);
+        });
+      }
+    }
+  }
+});
+
+// ========== CHART 5: BUBBLE — Net BMPH × Imbalance × Cranes ==========
+const craneColorMap = {2:'#5A6580', 3:COLORS.cyan, 4:COLORS.accent, 5:COLORS.purple, 6:COLORS.orange};
+const craneSizeMap = {2:4, 3:5, 4:7, 5:9, 6:12};
+const craneGroups = {};
+vessels.forEach(v => {
+  if (!craneGroups[v.cranes]) craneGroups[v.cranes] = [];
+  craneGroups[v.cranes].push({x: v.imb, y: v.bmph, r: craneSizeMap[v.cranes], name: v.name});
+});
+
+const bubbleDatasets = Object.keys(craneGroups).sort().map(c => ({
+  label: `${c} cranes`,
+  data: craneGroups[c],
+  backgroundColor: craneColorMap[c] + 'AA',
+  borderColor: craneColorMap[c],
+  borderWidth: 1.5,
+  hoverRadius: 2,
+}));
+
+new Chart(document.getElementById('bmphChart'), {
+  type: 'bubble',
+  data: { datasets: bubbleDatasets },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', align: 'end', labels: { boxWidth: 8, usePointStyle: true, pointStyle: 'circle', font: { size: 9.5 } } },
+      tooltip: {
+        callbacks: {
+          label: ctx => {
+            const d = ctx.raw;
+            return `${d.name} | Net BMPH: ${d.y} | CV: ${d.x}% | ${ctx.dataset.label}`;
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        ...defaultScales.x,
+        title: { display: true, text: 'Imbalance (CV %)', color: COLORS.tickColor, font: { size: 10, weight: '600' } },
+        min: 0,
+      },
+      y: {
+        ...defaultScales.y,
+        title: { display: true, text: 'Net BMPH', color: COLORS.tickColor, font: { size: 10, weight: '600' } },
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
